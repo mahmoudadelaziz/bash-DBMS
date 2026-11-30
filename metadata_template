@@ -1,0 +1,3 @@
+table_name: table name (CANNOT BE EMPTY)
+columns: Associative Array of colNames and their corresponding dtypes
+primary_key: colName of the primary_key (CANNOT BE EMPTY)

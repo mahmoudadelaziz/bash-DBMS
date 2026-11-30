@@ -12,6 +12,7 @@ echo
 
 MAIN_DIRECTORY=$(pwd)
 
+# shellcheck disable=SC2054
 menu_choices=("List Databases"
   "Create a Database"
   "Connect to a Database"
@@ -22,19 +23,22 @@ select item in "${menu_choices[@]}"; do
     "${menu_choices[0]}")
       # The logic for listing existing databases
       echo "Listing your databases:"
-      ls | grep "\-db$"
+      ls "\-db$"
       ;;
     "${menu_choices[1]}")
       # The logic for creating a database
       echo "Let's proceed to create your Database!"
-      . "$MAIN_DIRECTORY"/lib/menus.sh
+      read -p "Please enter the Database name: " db_name
+      mkdir "$MAIN_DIRECTORY"/"${db_name}-db"
+      cd "$MAIN_DIRECTORY"/"${db_name}-db" || exit
+      . "$MAIN_DIRECTORY"/lib/menus.sh # Replace with DB-Connect-sequence
       ;;
     "${menu_choices[2]}")
       # The logic for connecting to a database
       echo "Let's connect you to a Database!"
-      ls | grep "\-db$"
+      ls "\-db$"
       read -p "Which database would you like to connect to?: " db_name
-      cd "$MAIN_DIRECTORY"/"$db_name"
+      cd "$MAIN_DIRECTORY"/"$db_name" || exit
       . "$MAIN_DIRECTORY"/lib/menus.sh
       break
       ;;
