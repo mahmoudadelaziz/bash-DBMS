@@ -13,27 +13,36 @@ echo
 menu_choices=("List Databases"
   "Create a Database"
   "Connect to a Database"
-  "Drop a Database")
+  "Drop a Database", "Exit")
 
 select item in "${menu_choices[@]}"; do
   case $item in
     "${menu_choices[0]}")
       # The logic for listing existing databases
       echo "Listing your databases:"
-      ls -l | grep "\-db$"
+      ls | grep "\-db$"
       ;;
     "${menu_choices[1]}")
       # The logic for creating a database
       echo "Let's proceed to create your Database!"
+      . ~/bash-DBMS/lib/menus.sh
       ;;
     "${menu_choices[2]}")
       # The logic for connecting to a database
       echo "Let's connect you to a Database!"
-      echo "Which database would you like to connect to?"
+      ls | grep "\-db$"
+      read -p "Which database would you like to connect to?: " db_name
+      cd ./"$db_name"
+      . ~/bash-DBMS/lib/menus.sh
+      break
       ;;
     "${menu_choices[3]}")
       # The logic for deleting a database
       echo "Which database would you like to delete"
+      ;;
+    "${menu_choices[4]}")
+      echo "Goodbye."
+      break
       ;;
     *)
       # The logic for handling an invalid menu input
