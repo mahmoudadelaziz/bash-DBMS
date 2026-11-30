@@ -12,13 +12,13 @@ select item in "${operation_choices[@]}"; do
     "${operation_choices[0]}")
       ls .
       read -p "Which of the tables would you like making changes to?: " table_name
-      . ~/bash-DBMS/lib/table_ops.sh
+      . "$MAIN_DIRECTORY"/lib/table_ops.sh
       ;;
     "${operation_choices[1]}")
-      . ~/bash-DBMS/lib/row_ops.sh
+      . "$MAIN_DIRECTORY"/lib/row_ops.sh
       ;;
     "${operation_choices[2]}")
-      . ~/bash-DBMS/dbms.bash
+      . "$MAIN_DIRECTORY"/dbms.bash
       break
       ;;
     *)

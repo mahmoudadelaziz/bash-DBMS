@@ -10,6 +10,8 @@ echo "============= Welcome to our Bash DBMS! ============="
 echo "====================================================="
 echo
 
+MAIN_DIRECTORY=$(pwd)
+
 menu_choices=("List Databases"
   "Create a Database"
   "Connect to a Database"
@@ -25,15 +27,15 @@ select item in "${menu_choices[@]}"; do
     "${menu_choices[1]}")
       # The logic for creating a database
       echo "Let's proceed to create your Database!"
-      . ~/bash-DBMS/lib/menus.sh
+      . "$MAIN_DIRECTORY"/lib/menus.sh
       ;;
     "${menu_choices[2]}")
       # The logic for connecting to a database
       echo "Let's connect you to a Database!"
       ls | grep "\-db$"
       read -p "Which database would you like to connect to?: " db_name
-      cd ./"$db_name"
-      . ~/bash-DBMS/lib/menus.sh
+      cd "$MAIN_DIRECTORY"/"$db_name"
+      . "$MAIN_DIRECTORY"/lib/menus.sh
       break
       ;;
     "${menu_choices[3]}")
