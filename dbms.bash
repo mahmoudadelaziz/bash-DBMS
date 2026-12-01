@@ -30,7 +30,7 @@ select item in "${menu_choices[@]}"; do
       echo "Let's proceed to create your Database!"
       read -p "Please enter the Database name: " db_name
       mkdir "$MAIN_DIRECTORY"/"${db_name}-db"
-      cd "$MAIN_DIRECTORY"/"${db_name}-db" || exit
+      cd "$MAIN_DIRECTORY"/"${db_name}-db"
       . ./lib/menus.sh # Replace with DB-Connect-sequence
       ;;
     "${menu_choices[2]}")
@@ -38,9 +38,12 @@ select item in "${menu_choices[@]}"; do
       echo "Let's connect you to a Database!"
       ls -d ./*-db | tr " " "\n" | tr "./" "> "
       read -p "Which database would you like to connect to?: " db_name
-      cd "$MAIN_DIRECTORY"/"$db_name" || exit
+      while [ ! -d "$db_name" ]; do
+        echo "This database does not exist."
+        read -p "Please enter a valid name!" db_name
+      done
+      cd "$MAIN_DIRECTORY"/"$db_name"
       . "$MAIN_DIRECTORY"/lib/menus.sh
-      break
       ;;
     "${menu_choices[3]}")
       # The logic for deleting a database
