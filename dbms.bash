@@ -47,7 +47,14 @@ select item in "${menu_choices[@]}"; do
       ;;
     "${menu_choices[3]}")
       # The logic for deleting a database
-      echo "Which database would you like to delete"
+      ls -d ./*-db | tr " " "\n" | tr "./" "> "
+      read -p "Which database would you like to delete? " db_to_delete
+      read -p "This CANNOT be undone. Are you absolutely sure (Y/N)? " decision
+      if [ "$decision" = "Y" -o "$decision" = "y" ]; then
+        rm -r "$db_to_delete"
+        echo "Success! Deleted the database $db_to_delete."
+        echo "Returning to Main Menu."
+      fi
       ;;
     "${menu_choices[4]}")
       echo "Goodbye."
