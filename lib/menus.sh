@@ -17,7 +17,12 @@ fi
 
 # Table operations
 echo "Which of the following operations would you like to perform?:"
-source "$MAIN_DIRECTORY"/lib/table_ops.sh
+
+# Commented out because
+# Some operations are DDL: table_ops file
+# Some operations are DDL: table_ops file
+# source "$MAIN_DIRECTORY"/lib/table_ops.sh
+
 select item in "${operation_choices[@]}"; do
   case $item in
     "${operation_choices[0]}")
@@ -27,7 +32,8 @@ select item in "${operation_choices[@]}"; do
       manipualate_table
       ;;
     "${operation_choices[2]}")
-      manipualate_data
+      . "$MAIN_DIRECTORY"/lib/row_ops.sh
+      insert_data
       ;;
     "${operation_choices[3]}")
       list_tables
