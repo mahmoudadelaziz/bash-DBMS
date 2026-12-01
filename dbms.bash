@@ -31,7 +31,7 @@ select item in "${menu_choices[@]}"; do
       read -p "Please enter the Database name: " db_name
       mkdir "$MAIN_DIRECTORY"/"${db_name}-db"
       cd "$MAIN_DIRECTORY"/"${db_name}-db"
-      . ./lib/menus.sh # Replace with DB-Connect-sequence
+      . "$MAIN_DIRECTORY"/lib/menus.sh # Replace with DB-Connect-sequence
       ;;
     "${menu_choices[2]}")
       # The logic for connecting to a database
