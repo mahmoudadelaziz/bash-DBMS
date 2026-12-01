@@ -23,7 +23,7 @@ select item in "${menu_choices[@]}"; do
     "${menu_choices[0]}")
       # The logic for listing existing databases
       echo "Listing your databases:"
-      ls "\-db$"
+      ls "*\-db"
       ;;
     "${menu_choices[1]}")
       # The logic for creating a database
@@ -36,7 +36,7 @@ select item in "${menu_choices[@]}"; do
     "${menu_choices[2]}")
       # The logic for connecting to a database
       echo "Let's connect you to a Database!"
-      ls "\-db$"
+      ls "*\-db"
       read -p "Which database would you like to connect to?: " db_name
       cd "$MAIN_DIRECTORY"/"$db_name" || exit
       . "$MAIN_DIRECTORY"/lib/menus.sh
