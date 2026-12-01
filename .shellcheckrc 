@@ -1,0 +1,9 @@
+# Follow sourced files relative to the script's directory
+source-path=SCRIPTDIR
+external-sources=true
+
+# Globals (e.g. the current database) are set in one file and used in another
+# disable=SC2034,SC1091
+
+# Enable optional checks
+enable=quote-safe-variables
