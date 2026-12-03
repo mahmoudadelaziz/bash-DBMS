@@ -28,19 +28,6 @@ parse_schema() {
   } <"$1"
 }
 
-validate_cell() {
-  local cell_content=$1 # take the data cell as an argument
-  local cell_idx=$2     # take the cell's schema idx as an argument
-
-  if [[ "${col_types[cell_idx]}" == "int" ]]; then
-    # validate that the cell contains an int type
-    INT_PATTERN="^[0-9]+$"
-    if [[ ! "$cell_content" =~ $INT_PATTERN ]]; then
-      echo "Error: '$cell_content' is not a valid integer." >&2
-    fi
-  fi
-}
-
 validate_row() {
   local row_string="$1"
   local cells=()
