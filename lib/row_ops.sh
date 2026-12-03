@@ -19,17 +19,25 @@ tokenize_input_stmt() {
 }
 
 parse_schema() {
+  # This function parses the table schema (metadata file)
+  # for validation purposes.
+
+  # Take the name of the metadata file as an argument
   table_schema_file="$1"
+  # Using a grouped read redirection
+  # to read the four lines of the metadata file into variables
   {
     IFS=, read -ra col_names
     IFS=, read -ra col_types
     IFS=, read -ra col_isnullable
-    IFS=, read -r _ table_pk_idx
-  } <"$1"
+    IFS=, read -r table_pk table_pk_idx
+  } <"$table_schema_file"
 }
 
 validate_row() {
+  # The actual data input string entered by the User
   local row_string="$1"
+  # Initialize an array to hold the tokens/cells of the data input string
   local cells=()
 
   # Split the comma-separated row into an array
@@ -37,14 +45,15 @@ validate_row() {
 
   # Verify that column count matches schema
   if ((${#cells[@]} != ${#col_types[@]})); then
-    # Throw an error
+    # Throw an error in case of a count mismatch
     echo "Error: Expected ${#col_types[@]} columns, but got ${#cells[@]}." >&2
     return 1
   fi
 
   local INT_PATTERN="^-?[0-9]+$"
+  # (TO-DO) add patterns to validate other types
 
-  # Loop over column indices (0, 1, 2, ...)
+  # Loop over column indices
   for ((cell_idx = 0; cell_idx < ${#cells[@]}; cell_idx++)); do
     local cell_content="${cells[cell_idx]}"
     local expected_type="${col_types[cell_idx]}"
@@ -72,17 +81,17 @@ validate_row() {
 }
 
 manipualate_data() {
-  read -p "Which table would you like to manipulate the data? " table_name
+  read -rp "Which table would you like to manipulate the data? " table_name
   echo "========== Manipulating data of Table ${table_name} =========="
 }
 
 insert_data() {
   # This function starts an interactive session
   # during which the user can input data rows one by one
-  read -p "Which table would you like to enter data into? " table_name
+  read -rp "Which table would you like to enter data into? " table_name
   # Input checking
   while [ ! -f "$table_name" ]; do
-    read -p "Please enter a valid table name! Table name: " table_name
+    read -rp "Please enter a valid table name! Table name: " table_name
   done
 
   metadata_file_name="${table_name%.data}.metadata"
@@ -94,7 +103,7 @@ insert_data() {
   echo "======================================"
   echo "Column names: ${col_names[*]}"
   echo "Column types: ${col_types[*]}"
-  echo "Primary Key is field number ${table_pk_idx}"
+  echo "Primary Key is ${table_pk} (column number ${table_pk_idx}"
   echo "======================================"
   echo
   echo "Press Enter to save this row and start entring the next."
@@ -117,6 +126,5 @@ insert_data() {
     tokenize_input_stmt "$data_row" >>"$table_name"
   done
 
-  # (TO-DO) FAIL EARLY WHEN INVALID INPUT IS GIVEN
-  # EXIT LOOP WHEN DATA ENTRY IS COMPLETE
+  # (TO-DO) EXIT LOOP WHEN DATA ENTRY IS COMPLETE
 }
