@@ -1,21 +1,16 @@
 #!/bin/bash
 #Layer 3: insert, select, delete, update
 echo "====================================================="
-echo "================Hello from Row Ops==================="
+echo "=============Hello from (DML) Row Ops================"
 echo "====================================================="
 echo
 
 tokenize_input_stmt() {
-  # This function takes a DML statement from the user,
-  # breaks it into check-able tokens by cleaning out
-  # all the redundant whitespaces.
-  local stmt="$1" # Take the statement as an argument
+  # cleans out all redundant whitespaces from a string.
+  # Input: string, Output: string
   # Clean out all the redundant spaces
-  stmt=$(echo "$stmt" | sed -E "s/ +/ /g; s/ ?, ?/,/g")
-  stmt=$(echo "$stmt" | sed -E "s/' +/'/g; s/ +'/'/g")
-  stmt=$(echo "$stmt" | sed -E 's/" +/"/g; s/ +"/"/g')
-  # Return the cleaned up input data string
-  echo "$stmt"
+  echo "$1" |
+    sed -E 's/" +/"/g; s/ +"/"/g; s/ +/ /g; s/ ?, ?/,/g'
 }
 
 split_row() {
@@ -79,7 +74,6 @@ validate_row() {
   # Initialize an array to hold the tokens/cells of the data input string
   local cells=()
 
-  # (TO_DO TOP PRIORITY) WRITE A PARSER TO HANDLE COMMAS INSIDE STRINGS
   split_row "$row_string"
   declare -p cells
 
