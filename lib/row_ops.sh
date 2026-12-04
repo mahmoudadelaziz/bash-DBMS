@@ -79,12 +79,6 @@ validate_row() {
   # Initialize an array to hold the tokens/cells of the data input string
   local cells=()
 
-  # Split the comma-separated row into an array
-  # Note: we appended the trailing comma to capture the last field
-  # (if empty), to prevent validation bugs regarding trailing empty
-  # fields.
-
-  # IFS=, read -ra cells <<<"${row_string}," (WE REPLACED THIS - SEE BELOW)
   # (TO_DO TOP PRIORITY) WRITE A PARSER TO HANDLE COMMAS INSIDE STRINGS
   split_row "$row_string"
   declare -p cells
