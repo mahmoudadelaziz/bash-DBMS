@@ -5,14 +5,70 @@ echo "=============Hello from (DML) Row Ops================"
 echo "====================================================="
 echo
 
-# (TO-DO Minor fix): Addresses lose spaces after comma
-# "20 Patrice street,Alexandria"
-tokenize_input_stmt() {
-  # cleans out all redundant whitespaces from a string.
-  # Input: string, Output: string
-  # Clean out all the redundant spaces
-  echo "$1" |
-    sed -E 's/" +/"/g; s/ +"/"/g; s/ +/ /g; s/ ?, ?/,/g'
+manipualate_data() {
+  read -rp "Which table would you like to manipulate the data? " table_name
+  echo "========== Manipulating data of Table ${table_name} =========="
+}
+
+parse_schema() {
+  # This function parses the table schema (metadata file)
+  # for validation purposes.
+
+  # Take the name of the metadata file as an argument
+  table_schema_file="$1"
+  # Using a grouped read redirection
+  # to read the four lines of the metadata file into variables
+  {
+    IFS=, read -ra col_names
+    IFS=, read -ra col_types
+    IFS=, read -ra col_isnullable
+    IFS=, read -r table_pk table_pk_idx
+  } <"$table_schema_file"
+}
+
+insert_data() {
+  # This function starts an interactive session
+  # during which the user can input data rows one by one
+  read -rp "Which table would you like to enter data into? " table_name
+  # Check if valid table name
+  if [[ ! -f "$table_name" ]]; then
+    echo "Invalid table name! Going back to the database ops menu..." >&2
+    return 1
+  fi
+
+  metadata_file_name="${table_name%.data}.metadata"
+  parse_schema "${metadata_file_name}"
+  echo "=== Inserting data into table ${table_name} ==="
+
+  # Showing the table headers (column names, order, and data types)
+  echo "Please enter the data row by row as follows: "
+  echo "======================================"
+  echo "Column names: ${col_names[*]}"
+  echo "Column types: ${col_types[*]}"
+  echo "Primary Key is ${table_pk} (column number ${table_pk_idx})"
+  echo "======================================"
+  echo
+  echo "Press Enter to save this row and start entring the next."
+  echo "Press Ctrl + C to exit."
+
+  # Add a newline character if the file doesn't end with one
+  if [ -n "$(tail -c1 "$table_name")" ]; then
+    echo >>"$table_name"
+  fi
+
+  while true; do
+    # Read the data row from the User
+    read -rp ">> " data_row
+    data_row=$(tokenize_input_stmt "$data_row")
+    # Validate the data row token by token
+    if ! validate_row "$data_row"; then
+      continue
+    fi
+    # Insert the (validated) data row to the table
+    echo "$data_row" >>"$table_name"
+  done
+
+  # (TO-DO) EXIT LOOP WHEN DATA ENTRY IS COMPLETE
 }
 
 split_row() {
@@ -54,20 +110,14 @@ split_row() {
   cells+=("$cell")
 }
 
-parse_schema() {
-  # This function parses the table schema (metadata file)
-  # for validation purposes.
-
-  # Take the name of the metadata file as an argument
-  table_schema_file="$1"
-  # Using a grouped read redirection
-  # to read the four lines of the metadata file into variables
-  {
-    IFS=, read -ra col_names
-    IFS=, read -ra col_types
-    IFS=, read -ra col_isnullable
-    IFS=, read -r table_pk table_pk_idx
-  } <"$table_schema_file"
+# (TO-DO Minor fix): Addresses lose spaces after comma
+# "20 Patrice street,Alexandria"
+tokenize_input_stmt() {
+  # cleans out all redundant whitespaces from a string.
+  # Input: string, Output: string
+  # Clean out all the redundant spaces
+  echo "$1" |
+    sed -E 's/" +/"/g; s/ +"/"/g; s/ +/ /g; s/ ?, ?/,/g'
 }
 
 validate_row() {
@@ -122,54 +172,4 @@ validate_row() {
   done
 
   return 0
-}
-
-manipualate_data() {
-  read -rp "Which table would you like to manipulate the data? " table_name
-  echo "========== Manipulating data of Table ${table_name} =========="
-}
-
-insert_data() {
-  # This function starts an interactive session
-  # during which the user can input data rows one by one
-  read -rp "Which table would you like to enter data into? " table_name
-  # Check if valid table name
-  if [[ ! -f "$table_name" ]]; then
-    echo "Invalid table name! Going back to the database ops menu..." >&2
-    return 1
-  fi
-
-  metadata_file_name="${table_name%.data}.metadata"
-  parse_schema "${metadata_file_name}"
-  echo "=== Inserting data into table ${table_name} ==="
-
-  # Showing the table headers (column names, order, and data types)
-  echo "Please enter the data row by row as follows: "
-  echo "======================================"
-  echo "Column names: ${col_names[*]}"
-  echo "Column types: ${col_types[*]}"
-  echo "Primary Key is ${table_pk} (column number ${table_pk_idx})"
-  echo "======================================"
-  echo
-  echo "Press Enter to save this row and start entring the next."
-  echo "Press Ctrl + C to exit."
-
-  # Add a newline character if the file doesn't end with one
-  if [ -n "$(tail -c1 "$table_name")" ]; then
-    echo >>"$table_name"
-  fi
-
-  while true; do
-    # Read the data row from the User
-    read -rp ">> " data_row
-    data_row=$(tokenize_input_stmt "$data_row")
-    # Validate the data row token by token
-    if ! validate_row "$data_row"; then
-      continue
-    fi
-    # Insert the (validated) data row to the table
-    echo "$data_row" >>"$table_name"
-  done
-
-  # (TO-DO) EXIT LOOP WHEN DATA ENTRY IS COMPLETE
 }
