@@ -11,7 +11,7 @@ tokenize_input_stmt() {
   # all the redundant whitespaces.
   local stmt="$1" # Take the statement as an argument
   # Clean out all the redundant spaces
-  stmt=$(echo "$stmt" | sed -E "s/ +/ /g; s/^ | $//g; s/ ?, ?/,/g")
+  stmt=$(echo "$stmt" | sed -E "s/ +/ /g; s/ ?, ?/,/g")
   stmt=$(echo "$stmt" | sed -E "s/' +/'/g; s/ +'/'/g")
   stmt=$(echo "$stmt" | sed -E 's/" +/"/g; s/ +"/"/g')
   # Return the cleaned up input data string
@@ -41,7 +41,10 @@ validate_row() {
   local cells=()
 
   # Split the comma-separated row into an array
-  IFS=, read -ra cells <<<"$row_string"
+  # Note: we appended the trailing comma to capture the last field
+  # (if empty), to prevent validation bugs regarding trailing empty
+  # fields.
+  IFS=, read -ra cells <<<"${row_string},"
 
   # Verify that column count matches schema
   if ((${#cells[@]} != ${#col_types[@]})); then
@@ -103,7 +106,7 @@ insert_data() {
   echo "======================================"
   echo "Column names: ${col_names[*]}"
   echo "Column types: ${col_types[*]}"
-  echo "Primary Key is ${table_pk} (column number ${table_pk_idx}"
+  echo "Primary Key is ${table_pk} (column number ${table_pk_idx})"
   echo "======================================"
   echo
   echo "Press Enter to save this row and start entring the next."
@@ -116,14 +119,14 @@ insert_data() {
 
   while true; do
     # Read the data row from the User
-    IFS=, read -rp ">> " data_row
+    read -rp ">> " data_row
     data_row=$(tokenize_input_stmt "$data_row")
     # Validate the data row token by token
     if ! validate_row "$data_row"; then
       continue
     fi
     # Insert the (validated) data row to the table
-    tokenize_input_stmt "$data_row" >>"$table_name"
+    echo "$data_row" >>"$table_name"
   done
 
   # (TO-DO) EXIT LOOP WHEN DATA ENTRY IS COMPLETE
