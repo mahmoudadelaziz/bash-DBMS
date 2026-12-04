@@ -133,10 +133,11 @@ insert_data() {
   # This function starts an interactive session
   # during which the user can input data rows one by one
   read -rp "Which table would you like to enter data into? " table_name
-  # Input checking
-  while [ ! -f "$table_name" ]; do
-    read -rp "Please enter a valid table name! Table name: " table_name
-  done
+  # Check if valid table name
+  if [[ ! -f "$table_name" ]]; then
+    echo "Invalid table name! Going back to the database ops menu..." >&2
+    return 1
+  fi
 
   metadata_file_name="${table_name%.data}.metadata"
   parse_schema "${metadata_file_name}"
