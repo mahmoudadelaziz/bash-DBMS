@@ -5,6 +5,8 @@ echo "=============Hello from (DML) Row Ops================"
 echo "====================================================="
 echo
 
+# (TO-DO Minor fix): Addresses lose spaces after comma
+# "20 Patrice street,Alexandria"
 tokenize_input_stmt() {
   # cleans out all redundant whitespaces from a string.
   # Input: string, Output: string
@@ -74,7 +76,7 @@ validate_row() {
   # Initialize an array to hold the tokens/cells of the data input string
   local cells=()
 
-  split_row "$row_string"
+  split_row "$row_string" || return 1
   declare -p cells
 
   # Verify that column count matches schema
