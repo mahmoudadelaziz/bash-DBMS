@@ -59,13 +59,17 @@ insert_data() {
   while true; do
     # Read the data row from the User
     read -rp ">> " data_row
+    # Remove redundant whitespaces
     data_row=$(tokenize_input_stmt "$data_row")
-    # Validate the data row token by token
+    # Validate the data row cell by cell
     if ! validate_row "$data_row"; then
       continue
     fi
-    # Insert the (validated) data row to the table
-    echo "$data_row" >>"$table_name"
+    # Insert the (validated) data row cells to the table
+    (
+      IFS=,
+      echo "${cells[*]}"
+    ) >>"$table_name"
   done
 
   # (TO-DO) EXIT LOOP WHEN DATA ENTRY IS COMPLETE
@@ -123,8 +127,6 @@ tokenize_input_stmt() {
 validate_row() {
   # The actual data input string entered by the User
   local row_string="$1"
-  # Initialize an array to hold the tokens/cells of the data input string
-  local cells=()
 
   split_row "$row_string" || return 1
   declare -p cells
