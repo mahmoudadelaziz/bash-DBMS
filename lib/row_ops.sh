@@ -60,7 +60,7 @@ parse_schema() {
   table_pk_idx=0
 
   # Take the name of the metadata file as an argument
-  table_schema_file="$1"
+  local table_schema_file="$1"
   # Using a grouped read redirection
   # to read the four lines of the metadata file into variables
   {
@@ -70,8 +70,13 @@ parse_schema() {
     IFS=, read -r table_pk table_pk_idx
   } <"$table_schema_file"
 
+  if [[ ${col_isnullable[table_pk_idx]} != false ]]; then
+    echo "Error: PK column must be non-nullable." >&2
+    return 1
+  fi
+
   if ((${#col_names[@]} == 0 || ${#col_types[@]} == 0)) || [[ -z $table_pk ]]; then
-    echo "Error: metadata file '$file' is empty or malformed." >&2
+    echo "Error: metadata file '$table_schema_file' is empty or malformed." >&2
     return 1
   fi
 }
