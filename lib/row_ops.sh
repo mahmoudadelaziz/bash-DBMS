@@ -198,7 +198,7 @@ validate_row() {
     return 1
   fi
 
-  local INT_PATTERN="^-?[0-9]+$"
+  local INT_PATTERN="^(0|-?[1-9][0-9]*)$"
   local STR_PATTERN="^[A-Za-z0-9 '.-]+$"
   # (TO-DO) add patterns to validate other types
 
