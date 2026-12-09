@@ -139,7 +139,7 @@ validate_row() {
   fi
 
   local INT_PATTERN="^-?[0-9]+$"
-  local STR_PATTERN="^[A-Za-z0-9 '.,-]+$"
+  local STR_PATTERN="^[A-Za-z0-9 '.-]+$"
   # (TO-DO) add patterns to validate other types
 
   # Loop over column indices
