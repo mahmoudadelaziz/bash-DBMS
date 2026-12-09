@@ -92,7 +92,7 @@ insert_data() {
   echo "======================================"
   echo "Column names: ${col_names[*]}"
   echo "Column types: ${col_types[*]}"
-  echo "Primary Key is ${table_pk} (column number ${table_pk_idx})"
+  echo "Primary Key is ${table_pk} (column number ${table_pk_idx+ 1})"
   echo "======================================"
   echo
   echo "Press Enter to save this row and start entring the next."
