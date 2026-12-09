@@ -1,7 +1,9 @@
 #!/bin/bash
 #Layer 3: insert, select, delete, update
 echo "====================================================="
-echo "=============Hello from (DML) Row Ops================"
+# shellcheck disable=SC2154
+# The DB name was already assigned in the caller
+echo "===Performing DML Operations on Datbase ${db_name}==="
 echo "====================================================="
 echo
 
