@@ -135,8 +135,6 @@ split_row() {
   cells+=("$cell")
 }
 
-# (TO-DO Minor fix): Addresses lose spaces after comma
-# "20 Patrice street,Alexandria"
 tokenize_input_stmt() {
   # cleans out all redundant whitespaces from a string.
   # Input: string, Output: string
