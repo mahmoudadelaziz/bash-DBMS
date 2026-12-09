@@ -52,6 +52,13 @@ parse_schema() {
   # This function parses the table schema (metadata file)
   # for validation purposes.
 
+  # Reset previously-set values
+  col_names=()
+  col_types=()
+  col_isnullable=()
+  table_pk=""
+  table_pk_idx=0
+
   # Take the name of the metadata file as an argument
   table_schema_file="$1"
   # Using a grouped read redirection
