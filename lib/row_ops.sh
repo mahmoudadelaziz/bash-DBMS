@@ -34,6 +34,7 @@ manipulate_data() {
   select_table || return 1
   echo "========== Manipulating data of Table ${table_name} =========="
 
+  local choice
   while true; do
     echo "1) Insert  2) Select  3) Update  4) Delete  5) Back"
     read -rp "Choice: " choice || return 0
@@ -103,7 +104,9 @@ insert_data() {
   fi
 
   # A variable to keep track of how many rows were inserted
-  inserted_count=0
+  local inserted_count=0
+  # A variable to keep the current data row entered
+  local data_row=""
   while true; do
     # Read the data row from the User
     # Exit the data insert session when the user wants to
@@ -119,7 +122,7 @@ insert_data() {
     fi
 
     # PK Uniqueness check
-    pk_value="${cells[table_pk_idx]}"
+    local pk_value="${cells[table_pk_idx]}"
     if pk_exists "$data_file" $((table_pk_idx + 1)) "$pk_value"; then
       echo "Error: a row with PK ${table_pk}=${pk_value} already exists." >&2
       continue
@@ -138,8 +141,6 @@ insert_data() {
   echo "Inserted ${inserted_count} row(s)."
   echo "Going back to Database Menu..."
   echo
-  # Reset the inserted_count
-  ((inserted_count = 0))
 }
 
 split_row() {
@@ -208,6 +209,7 @@ validate_row() {
   # (TO-DO) add patterns to validate other types
 
   # Loop over column indices
+  local cell_idx
   for ((cell_idx = 0; cell_idx < ${#cells[@]}; cell_idx++)); do
     local cell_content="${cells[cell_idx]}"
     local expected_type="${col_types[cell_idx]}"
