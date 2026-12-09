@@ -5,7 +5,7 @@ echo "===============Hello from Table Ops=================="
 echo "====================================================="
 
 list_tables() {
-  ls ".data$"
+  ls ./*.data
 }
 
 create_table() {
