@@ -6,7 +6,7 @@ source "$MAIN_DIRECTORY"/lib/row_ops.sh
 
 echo "====================================================="
 # shellcheck disable=SC2154 # db_name is assigned in the dbms.bash
-echo "=====You've successfully connected to ${db_name}!====="
+echo "====You've successfully connected to ${db_name}!====="
 echo "====================================================="
 
 operation_choices=("Create Table" "Manipulate Table" "Manipulte Data" "List Tables" "Back to Main Menu")
