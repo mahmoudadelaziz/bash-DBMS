@@ -3,7 +3,7 @@
 echo "====================================================="
 # shellcheck disable=SC2154
 # The DB name was already assigned in the caller
-echo "===Performing DML Operations on Datbase ${db_name}==="
+echo "===Performing DML Operations on Database ${db_name}==="
 echo "====================================================="
 echo
 
@@ -95,7 +95,7 @@ insert_data() {
   echo "Primary Key is ${table_pk} (column number ${table_pk_idx+ 1})"
   echo "======================================"
   echo
-  echo "Press Enter to save this row and start entring the next."
+  echo "Press Enter to save this row and start entering the next."
   echo "Enter '.exit', an empty line, or Ctrl + D to finish."
 
   # Add a newline character if the file doesn't end with one
