@@ -5,9 +5,45 @@ echo "=============Hello from (DML) Row Ops================"
 echo "====================================================="
 echo
 
-manipualate_data() {
-  read -rp "Which table would you like to manipulate the data? " table_name
+select_table() {
+  # Pick the table on which to operate
+  local name
+  read -rp "Which table would you like to manipulate the data? " name
+
+  if [[ ! $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    echo "Bad table name: '$name'" >&2
+    return 1
+  fi
+
+  if [[ ! -f "$name.data" || ! -f "$name.metadata" ]]; then
+    echo "No such table: '$name'" >&2
+    return 1
+  fi
+
+  table_name="$name"
+  data_file="$name.data"
+  meta_file="$name.metadata"
+  parse_schema "$meta_file"
+}
+
+manipulate_data() {
+  # Having picked the table on which to operate,
+  # dispatch to DML operations
+  select_table || return 1
   echo "========== Manipulating data of Table ${table_name} =========="
+
+  while true; do
+    echo "1) Insert  2) Select  3) Update  4) Delete  5) Back"
+    read -rp "Choice: " choice || return 0
+    case "$choice" in
+      1) insert_data ;;
+      2) echo "Select: not implemented yet" ;;
+      3) echo "Update: not implemented yet" ;;
+      4) echo "Delete: not implemented yet" ;;
+      5) return 0 ;;
+      *) echo "Invalid choice." >&2 ;;
+    esac
+  done
 }
 
 parse_schema() {
@@ -24,22 +60,18 @@ parse_schema() {
     IFS=, read -ra col_isnullable
     IFS=, read -r table_pk table_pk_idx
   } <"$table_schema_file"
+
+  if ((${#col_names[@]} == 0 || ${#col_types[@]} == 0)) || [[ -z $table_pk ]]; then
+    echo "Error: metadata file '$file' is empty or malformed." >&2
+    return 1
+  fi
 }
 
 insert_data() {
   # This function starts an interactive session
   # during which the user can input data rows one by one
-  read -rp "Which table would you like to enter data into? " table_name
-  # Check if valid table name
-  if [[ ! -f "$table_name" ]]; then
-    echo "Invalid table name! Going back to the database ops menu..." >&2
-    return 1
-  fi
 
-  metadata_file_name="${table_name%.data}.metadata"
-  parse_schema "${metadata_file_name}"
   echo "=== Inserting data into table ${table_name} ==="
-
   # Showing the table headers (column names, order, and data types)
   echo "Please enter the data row by row as follows: "
   echo "======================================"
@@ -52,8 +84,8 @@ insert_data() {
   echo "Enter '.exit', an empty line, or Ctrl + D to finish."
 
   # Add a newline character if the file doesn't end with one
-  if [ -n "$(tail -c1 "$table_name")" ]; then
-    echo >>"$table_name"
+  if [ -n "$(tail -c1 "$data_file")" ]; then
+    echo >>"$data_file"
   fi
 
   # A variable to keep track of how many rows were inserted
@@ -74,7 +106,7 @@ insert_data() {
 
     # PK Uniqueness check
     pk_value="${cells[table_pk_idx]}"
-    if pk_exists "$table_name" $((table_pk_idx + 1)) "$pk_value"; then
+    if pk_exists "$data_file" $((table_pk_idx + 1)) "$pk_value"; then
       echo "Error: a row with PK ${table_pk}=${pk_value} already exists." >&2
       continue
     fi
@@ -83,7 +115,7 @@ insert_data() {
     (
       IFS=,
       echo "${cells[*]}"
-    ) >>"$table_name"
+    ) >>"$data_file"
     # Increment the inserted_count
     ((inserted_count++))
   done
@@ -211,5 +243,5 @@ pk_exists() {
     # exit 1 otherwise.
     END         { exit !found }
 
-  ' "$file" # The file awk should read (the table's data file)
+  ' "$file"
 }

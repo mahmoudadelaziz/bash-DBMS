@@ -39,7 +39,7 @@ select item in "${operation_choices[@]}"; do
       # Perform DML operations
       # For now, only insert as a placeholder
       . "$MAIN_DIRECTORY"/lib/row_ops.sh
-      insert_data
+      manipulate_data
       ;;
     "${operation_choices[3]}")
       # List table names
