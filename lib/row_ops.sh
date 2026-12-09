@@ -65,6 +65,14 @@ insert_data() {
     if ! validate_row "$data_row"; then
       continue
     fi
+
+    # PK Uniqueness check
+    pk_value="${cells[table_pk_idx]}"
+    if pk_exists "$table_name" $((table_pk_idx + 1)) "$pk_value"; then
+      echo "Error: a row with PK ${table_pk}=${pk_value} already exists." >&2
+      continue
+    fi
+
     # Insert the (validated) data row cells to the table
     (
       IFS=,
@@ -174,4 +182,23 @@ validate_row() {
   done
 
   return 0
+}
+
+pk_exists() {
+  # Check if the PK entered is already taken
+  # Usage: pk_exists <data_file> <pk_column_number (1-indexed)> <value>
+
+  local file="$1" col="$2" value="$3"
+
+  # awk reads the file line by line and splits each line into fields.
+  awk -F, -v col="$col" -v val="$value" '
+
+    # if we found a match, flag it
+    $col == val { found = 1 }
+
+    # After the last line, exit 0 (success) if a match was found
+    # exit 1 otherwise.
+    END         { exit !found }
+
+  ' "$file" # The file awk should read (the table's data file)
 }
