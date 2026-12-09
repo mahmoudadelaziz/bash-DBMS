@@ -49,18 +49,24 @@ insert_data() {
   echo "======================================"
   echo
   echo "Press Enter to save this row and start entring the next."
-  echo "Press Ctrl + C to exit."
+  echo "Enter '.exit', an empty line, or Ctrl + D to finish."
 
   # Add a newline character if the file doesn't end with one
   if [ -n "$(tail -c1 "$table_name")" ]; then
     echo >>"$table_name"
   fi
 
+  # A variable to keep track of how many rows were inserted
+  inserted_count=0
   while true; do
     # Read the data row from the User
-    read -rp ">> " data_row
+    # Exit the data insert session when the user wants to
+    read -rp ">> " data_row || break
+    [[ -z $data_row || $data_row == ".exit" ]] && break
+
     # Remove redundant whitespaces
     data_row=$(tokenize_input_stmt "$data_row")
+
     # Validate the data row cell by cell
     if ! validate_row "$data_row"; then
       continue
@@ -78,9 +84,16 @@ insert_data() {
       IFS=,
       echo "${cells[*]}"
     ) >>"$table_name"
+    # Increment the inserted_count
+    ((inserted_count++))
   done
-
-  # (TO-DO) EXIT LOOP WHEN DATA ENTRY IS COMPLETE
+  # Display the data insert summary
+  echo
+  echo "Inserted ${inserted_count} row(s)."
+  echo "Going back to Database Menu..."
+  echo
+  # Reset the inserted_count
+  ((inserted_count = 0))
 }
 
 split_row() {
