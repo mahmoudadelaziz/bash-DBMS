@@ -4,6 +4,10 @@ echo "====================================================="
 echo "===============Hello from Table Ops=================="
 echo "====================================================="
 
+###########PATHS###########
+METADATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
+DATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.data"
+
 list_tables() {
   ls ".data$"
 }
@@ -99,39 +103,139 @@ create_table() {
   echo "$(
     IFS=,
     echo "${col_names[*]}"
-  )" >>"$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
+  )" >>$METADATA_FILE
+
+  echo "$(
+    IFS=,
+    echo "${col_names[*]}"
+  )" >>$DATA_FILE
   echo "$(
     IFS=,
     echo "${col_dtypes[*]}"
-  )" >>"$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
+  )" >>$METADATA_FILE
   echo "$(
     IFS=,
     echo "${col_nullable[*]}"
-  )" >>"$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
-  echo "$primary_key,$pk_index" >>"$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
+  )" >>$METADATA_FILE
+  echo "$primary_key,$pk_index" >>$METADATA_FILE
 }
 
 rename_table() {
-  ls .
+  select_table
   read -p "Which table would you like to rename? " table_name
   read -p "Please enter the new name: " new_name
   mv "$table_name" "${new_name}-db"
 }
 
 drop_table() {
-  ls .
+  select_table
   read -p "Which table would you like to delete?" table_name
   rm "${table_name}.data" "${table_name}.metadata"
   # BACKLOG: Add logic to make this safer
 }
 
-# add_column() {
+add_column() {
+  select_table
+  get_and_print_cols
+  read -p "Enter the name of the column you want to add: " col_name
+  col_alr_exists
 
-# }
+  read -p "Enter column data type (int, string): " col_dt
+  while [ "$col_dt" != "int" -a "$col_dt" != "string" ]; do
+    read -p "Please enter a valid data type (int, string): " col_dt
+  done
 
-# delete_column() {
+  read -p "Is your column nullable (Y/N)?: " is_null
+  table_cols["$col_name"]="$is_null"
 
-# }
+  #APPEND TO FILE (row by row): $METADATA_FILE
+}
 
-# BACKLOG: Add logic to edit table columns (add, drop, rename)
+delete_column() {
+  select_table
+  get_and_print_cols
+  read -p "Enter the name of the column you want to delete: " col_name
+  #col_doesnt_exist()
+  read -p "Are you sure you want to delete this column? This action can't be undone (Y/N): " confirmation
+  if [ confirmation = "Y" ]; then
+    echo
+    #delete column from metadata (name, dt, null)
+    #delete column from data file
+  fi
+  echo "Column $col_name was successfully deleted."
+}
+
+rename_column() {
+  select_table
+  get_and_print_cols
+  read -p "Enter the column you want to rename: " col_name
+  #col_doesnt_exist()
+  read -p "Enter the new column name: " new_col_name
+  col_alr_exists
+  #change column name in metadata file (col_name)
+  #change column name in data file
+  echo "Column \"$col_name\" updates to \"$new_col_name\""
+}
+
+###########UTILS
+
+select_table() {
+  for table in *.data; do
+    name=${table%.data}
+    echo "$name"
+  done
+  read -p "Enter the table name: " table_name
+  while [ ! -f "${table_name}.data" ]; do
+    for table in *.data; do
+      name=${table%.data}
+      echo "$name"
+    done
+    read -p "This table doesn't exist. Please enter one of the tables above: " table_name
+  done
+}
+
+print_cols() {
+  IFS=$'\n' echo "${fields[*]}"
+}
+
+get_and_print_cols() {
+  IFS=',' read -r -a fields < <(head -n 1 $METADATA_FILE)
+  print_cols
+}
+
+find_col() {
+  for field in "${fields[@]}"; do
+    if [ "$col_name" = "$field" ]; then
+      exists=true
+      break
+    fi
+  done
+}
+
+col_alr_exists() {
+  while true; do
+    exists=false
+    find_col # loops over colnames & sets exists = true if it's found
+    if [ "$exists" = true ]; then
+      read -p "This column already exists. Please enter a new name: " col_name
+      exists=false
+    else
+      break
+    fi
+  done
+}
+
+col_doesnt_exist() {
+  while true; do
+    exists=false
+    find_col
+    if [ "$exists" = false ]; then
+      read -p "This column doesn't exist. Please enter one of the above columns: " col_name
+    else
+      break
+    fi
+  done
+
+}
+
 # NOTE: mind the data_type specification
