@@ -255,6 +255,8 @@ pk_exists() {
 
   # awk reads the file line by line and splits each line into fields.
   awk -F, -v col="$col" -v val="$value" '
+    # Skip the header line
+    NR == 1 { next }
 
     # if we found a match, flag it
     $col == val { found = 1 }

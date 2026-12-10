@@ -125,6 +125,9 @@ match_rows() {
       return a >= b
     }
 
+    # Skip the header line (line 1 of the .data file)
+    NR == 1 { next }
+
     # Skip blank lines
     $0 == "" { next }
 
