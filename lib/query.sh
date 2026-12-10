@@ -1,6 +1,8 @@
 #!/bin/bash
 #Layer 2: match_rows, format_output
 
+# (Disable this warning for this script)
+# shellcheck disable=SC2154
 # NOTE: This file relies on globals set by select_table / parse_schema
 # in row_ops.sh: col_names, col_types, data_file, table_name
 
