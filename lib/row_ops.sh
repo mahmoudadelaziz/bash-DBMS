@@ -308,6 +308,43 @@ update_rows() {
   # Because get_column_number counts from 1:
   set_idx=$((set_idx - 1))
 
+  # ========== Detect an expression like 'age + 1' ==========
+  # If new_value looks like "<this column> <+ - * /> <whole number>",
+  # remember the operator and the number here.
+  # Otherwise, expr_op stays empty and new_value is used as a plain value.
+
+  # Does the text start with the column name we are updating?
+  local expr_rest # what is left of new_value after the column name
+  if [[ ${col_types[set_idx]} == "int" && $new_value == "$set_col"* ]]; then
+    # Turn the expr "age + 5" -> "+5"
+    expr_rest="${new_value#"$set_col"}" # trim away the column name
+    expr_rest="${expr_rest// /}"        # remove all spaces
+
+    local expr_op=""      # one of + - * /  (empty = plain value)
+    local expr_operand="" # the number on the right side of the operator
+    # The first character must be an operator: "+5"
+    if [[ ${expr_rest:0:1} == [-+*/] ]]; then
+      expr_op="${expr_rest:0:1}"    # grab the operator (first character '+')
+      expr_operand="${expr_rest:1}" # and everything after it (the RHS operand)
+      # The rest must be a whole number (same rule validate_row uses for ints),
+
+      # If the second operand is not strictly an integer, then reset
+      # (NOT an expression)
+      if [[ ! $expr_operand =~ ^-?[0-9]+$ ]]; then
+        expr_op=""
+      fi
+    fi
+  fi
+
+  # Only continue if it really is an update expression
+  if [[ -n $expr_op ]]; then
+    # Edge case: Refuse division by zero
+    if [[ $expr_op == "/" ]] && ((expr_operand == 0)); then
+      echo "ERROR: CANNOT DIVIDE BY ZERO." >&2
+      return 1
+    fi
+  fi
+
   # Ask match_rows for the line numbers of the rows that match the filter
   mapfile -t matched_lines < <(match_rows "$where_col" "$where_op" "$where_val" numbers)
   # mapfile can't see whether match_rows failed, so ask wait for its exit status
@@ -364,6 +401,26 @@ update_rows() {
       } # end of the "split failed" handler
 
       # Now the "cells" array represents one of the target rows
+
+      # ======= Calculate this row's new value based on its current value =======
+      local expr_current # the current cell value of one row, as a number
+      if [[ -n $expr_op ]]; then
+        # Only runs for update expressions such as "age + 1"
+        # new_value is overwritten for each row
+        expr_current="${cells[set_idx]}"
+        if [[ -z $expr_current ]]; then
+          # An empty (NULL) cell stays NULL
+          new_value=""
+        else
+          # Do the math according to the operator
+          case $expr_op in
+            "+") new_value=$((expr_current + expr_operand)) ;;
+            "-") new_value=$((expr_current - expr_operand)) ;;
+            "*") new_value=$((expr_current * expr_operand)) ;;
+            "/") new_value=$((expr_current / expr_operand)) ;;
+          esac
+        fi
+      fi
 
       # Check whether we are changing the primary key, and to a different value than before
       if ((set_idx == table_pk_idx)) &&
@@ -425,6 +482,7 @@ update_data() {
   echo "Column types: ${col_types[*]}"
   echo "Operators:    int columns:    =  !=  <  <=  >  >="
   echo "              string columns: =  !=  LIKE  (LIKE takes a regular expression)"
+  echo "New value can also be an expression such as: age + 1  (int columns only; + - * /)"
   echo "Leave the column name empty (or press Ctrl + D) to cancel."
   echo
 
