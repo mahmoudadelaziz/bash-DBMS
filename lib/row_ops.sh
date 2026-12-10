@@ -3,6 +3,8 @@
 
 # shellcheck disable=SC1091
 source "$MAIN_DIRECTORY"/lib/query.sh
+# shellcheck disable=SC1091
+source "$MAIN_DIRECTORY"/lib/delete_rows.sh
 
 echo "====================================================="
 # shellcheck disable=SC2154
@@ -46,7 +48,7 @@ manipulate_data() {
       1) insert_data ;;
       2) echo "Select: not implemented yet" ;;
       3) update_data ;;
-      4) echo "Delete: not implemented yet" ;;
+      4) delete_data ;;
       5) return 0 ;;
       *) echo "Invalid choice." >&2 ;;
     esac
