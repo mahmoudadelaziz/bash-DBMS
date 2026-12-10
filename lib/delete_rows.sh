@@ -77,6 +77,7 @@ delete_data() {
   echo "Column types: ${col_types[*]}"
   echo "Operators:    int columns:    =  !=  <  <=  >  >="
   echo "              string columns: =  !=  LIKE  (LIKE takes a regular expression)"
+  echo "Use * as the column name to match every row."
   echo "Leave the column name empty (or press Ctrl + D) to cancel."
   echo
 
@@ -86,11 +87,14 @@ delete_data() {
   read -rp "Delete the rows WHERE column: " where_col || return 0
   [[ -z $where_col ]] && return 0
 
-  local where_op # the filter's operator (such as LIKE or '=')
-  read -rp "Operator: " where_op || return 0
-
-  local where_val # the value to compare against
-  read -rp "Value: " where_val || return 0
+  local where_op  # store the filter's operator (such as LIKE or '=')
+  local where_val # store the value to compare against
+  # The column "*" matches every row,
+  # so there is no operator or value to ask for
+  if [[ $where_col != "*" ]]; then
+    read -rp "Operator: " where_op || return 0
+    read -rp "Value: " where_val || return 0
+  fi
 
   # --- Show what is about to happen, then confirm ---------------------------
 

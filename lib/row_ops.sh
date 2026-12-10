@@ -493,6 +493,7 @@ update_data() {
   echo "Operators:    int columns:    =  !=  <  <=  >  >="
   echo "              string columns: =  !=  LIKE  (LIKE takes a regular expression)"
   echo "New value can also be an expression such as: age + 1  (int columns only; + - * /)"
+  echo "Use * as the column name to match every row."
   echo "Leave the column name empty (or press Ctrl + D) to cancel."
   echo
 
@@ -523,11 +524,15 @@ update_data() {
   # An empty answer also cancels quietly
   [[ -z $where_col ]] && return 0
 
-  local where_op # store the filter's operator (such as LIKE or '=')
-  read -rp "Operator: " where_op || return 0
-
+  local where_op  # store the filter's operator (such as LIKE or '=')
   local where_val # store the value to compare against
-  read -rp "Value: " where_val || return 0
+  # The column "*" matches every row,
+  # so there is no operator or value to ask for
+  if [[ $where_col != "*" ]]; then
+    # Read the operator and RHS value only if column is not *
+    read -rp "Operator: " where_op || return 0
+    read -rp "Value: " where_val || return 0
+  fi
 
   # --- Show what is about to happen, then confirm ---------------------------
 

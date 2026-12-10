@@ -81,10 +81,16 @@ match_rows() {
   #   numbers  print the line number of every matching row (for UPDATE)
   #   others   print every row that does NOT match (for DELETE: keep these)
 
+  # The column "*" matches every row
+  # (the operator and value are ignored).
+
   # NULL (empty) fields never match a condition, as in SQL.
 
-  local column_name="$1" op="${2^^}" value="$3" mode="${4:-rows}"
-  local col_num type
+  local all=0             # 1 when the column is "*" (every row), 0 for a normal filter
+  local column_name="$1"  # Name of the column to filter by
+  local op="${2^^}"       # filtering operator
+  local value="$3"        # RHS value to filter against
+  local mode="${4:-rows}" # Filtering mode
 
   # Make sure there is a table to search
   if ((${#col_names[@]} == 0)) || [[ ! -f "$data_file" ]]; then
@@ -93,11 +99,19 @@ match_rows() {
   fi
 
   # Look up the column and its type
-  col_num=$(get_column_number "$column_name") || {
-    echo "Error: no such column '$column_name' in table '$table_name'." >&2
-    return 1
-  }
-  type="${col_types[col_num - 1]}"
+  # (the column "*" means every row, so it needs no lookup)
+  local col_num # hold the 1-indexed col_number for AWK
+  local type    # corresponding column data type
+  if [[ $column_name == "*" ]]; then
+    all=1
+    col_num=1 # awk expects a number
+  else
+    col_num=$(get_column_number "$column_name") || {
+      echo "Error: no such column '$column_name' in table '$table_name'." >&2
+      return 1
+    }
+    type="${col_types[col_num - 1]}"
+  fi
 
   # Check the mode, then the operator and value
   case "$mode" in
@@ -107,15 +121,17 @@ match_rows() {
       return 1
       ;;
   esac
-  validate_filter "$column_name" "$type" "$op" "$value" || return 1
+  if ((all == 0)); then
+    validate_filter "$column_name" "$type" "$op" "$value" || return 1
+  fi
 
   # We use awk to do the filtering
   awk -F, -v val="$value" \
     -v col="$col_num" -v op="$op" -v type="$type" \
-    -v mode="$mode" '
-
-    # Compare a and b using the operator. (bash has already checked that the
-    # operator is valid for this column type.)
+    -v mode="$mode" \
+    -v all="$all" \
+    '
+    # Compare a and b using the operator.
     function compare(a, b) {
       if (op == "=")  return a == b
       if (op == "!=") return a != b
@@ -134,10 +150,16 @@ match_rows() {
     # Decide whether this row matches: matched is 1 (yes) or 0 (no)
     {
       field = $col
-      if (field == "")         matched = 0                            # NULL never matches
-      else if (op == "LIKE")   matched = (field ~ val)                # val is a regex
-      else if (type == "int")  matched = compare(field + 0, val + 0)  # compare as numbers
-      else                     matched = compare(field "", val "")    # compare as text
+      # "*" matches every row
+	  if (all)                 matched = 1
+	  # NULL never matches
+      else if (field == "")    matched = 0
+	  # val is a regex
+      else if (op == "LIKE")   matched = (field ~ val)
+	  # compare as numbers
+	  else if (type == "int")  matched = compare(field + 0, val + 0)
+      # compare as text
+	  else                     matched = compare(field "", val "")
     }
 
     # Print according to the requested mode
