@@ -332,7 +332,8 @@ update_rows() {
 
       # If the second operand is not strictly an integer, then reset
       # (NOT an expression)
-      if [[ ! $expr_operand =~ ^-?[0-9]+$ ]]; then
+      # And move on with a "solid fill" update
+      if [[ ! $expr_operand =~ ^(0|-?[1-9][0-9]*)$ ]]; then
         expr_op=""
       fi
     fi
@@ -414,6 +415,11 @@ update_rows() {
           # An empty (NULL) cell stays NULL
           new_value=""
         else
+          if [[ ! $expr_current =~ ^(0|-?[1-9][0-9]*)$ ]]; then
+            echo "Error: '$expr_current' is not a valid integer, so it can't be used in a calculation." >&2
+            rm -f "$tmp"
+            return 1
+          fi
           # Do the math according to the operator
           case $expr_op in
             "+") new_value=$((expr_current + expr_operand)) ;;
