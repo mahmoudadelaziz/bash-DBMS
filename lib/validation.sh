@@ -1,2 +1,123 @@
 #!/bin/bash
 #Layer 2: validate_type, validate_pk
+
+split_row() {
+  # Splits $1 on commas outside double quotes into the array "cells".
+  # The input ($1) is the data row string
+  # The output ($cells) is the clean, tokenized array of data cells
+  local str="$1" # Take the data string as an argument
+  local cell=""  # Variable to hold the current data cell
+  local in_q=0   # The "in-quotes" flag; toggled on every " we find
+  local ch i     # ch: current character, i: for loop index
+  # Initialize the empty array cells to append data values to
+  cells=()
+  # Note: this must reset on every call to prevent accidentally piling up data
+
+  # Iterate over the data string character by character
+  for ((i = 0; i < ${#str}; i++)); do
+    ch="${str:i:1}" # Current character
+    if [[ $ch == '"' ]]; then
+      # If the current character is a "
+      ((in_q ^= 1)) # flip the in-quotes flag
+      # Note: the " symbol itself isn't added to the value f the current cell
+    elif [[ $ch == "," && $in_q -eq 0 ]]; then
+      # When we find a comma outside of any ""
+      cells+=("$cell") # Add the data cell we accumulated into the cells array
+      cell=""          # reset the cell collector variable
+    else
+      cell+="$ch" # collect this character as part of the current data cell
+    fi
+  done
+
+  # If the loop completes and the "in-quotes" flag is still ON
+  # that means that the User entered an unclosed ", so raise an ERROR
+  ((in_q)) && {
+    echo "Error: unclosed quote." >&2 # Send this error message to STDERR
+    return 1                          # Leave the function with status 1
+  }
+
+  # Append the last cell to the cells array (covers a trailing empty cell)
+  cells+=("$cell")
+}
+
+tokenize_input_stmt() {
+  # cleans out all redundant whitespaces from a string.
+  # Input: string, Output: string
+  # Clean out all the redundant spaces
+  echo "$1" |
+    sed -E 's/" +/"/g; s/ +"/"/g; s/ +/ /g; s/ ?, ?/,/g'
+}
+
+validate_row() {
+  # The actual data input string entered by the User
+  local row_string="$1"
+
+  split_row "$row_string" || return 1
+  declare -p cells
+
+  # Verify that column count matches schema
+  if ((${#cells[@]} != ${#col_types[@]})); then
+    # Throw an error in case of a count mismatch
+    echo "Error: Expected ${#col_types[@]} columns, but got ${#cells[@]}." >&2
+    return 1
+  fi
+
+  local INT_PATTERN="^(0|-?[1-9][0-9]*)$"
+  local STR_PATTERN="^[A-Za-z0-9 '.-]+$"
+  # (TO-DO) add patterns to validate other types
+
+  # Loop over column indices
+  local cell_idx
+  for ((cell_idx = 0; cell_idx < ${#cells[@]}; cell_idx++)); do
+    local cell_content="${cells[cell_idx]}"
+    local expected_type="${col_types[cell_idx]}"
+    local is_nullable="${col_isnullable[cell_idx]}"
+
+    # If cell is empty, check if null is allowed for it
+    if [[ -z "$cell_content" ]]; then
+      if [[ "$is_nullable" == "false" ]]; then
+        echo "Error (Col $((cell_idx + 1))): Cannot be null/empty." >&2
+        return 1
+      fi
+      continue # Skip type check if cell is empty and nullable
+    fi
+
+    # Check data type
+    if [[ "$expected_type" == "int" ]]; then
+      if [[ ! "$cell_content" =~ $INT_PATTERN ]]; then
+        echo "Error (Col $((cell_idx + 1))): '$cell_content' is not a valid integer." >&2
+        return 1
+      fi
+    fi
+
+    if [[ "$expected_type" == "string" ]]; then
+      if [[ ! "$cell_content" =~ $STR_PATTERN ]]; then
+        echo "Error (Col $((cell_idx + 1))): '$cell_content' is not a valid string." >&2
+        return 1
+      fi
+    fi
+  done
+
+  return 0
+}
+
+pk_exists() {
+  # Check if the PK entered is already taken
+  # Usage: pk_exists <data_file> <pk_column_number (1-indexed)> <value>
+
+  local file="$1" col="$2" value="$3"
+
+  # awk reads the file line by line and splits each line into fields.
+  awk -F, -v col="$col" -v val="$value" '
+    # Skip the header line
+    NR == 1 { next }
+
+    # if we found a match, flag it
+    $col == val { found = 1 }
+
+    # After the last line, exit 0 (success) if a match was found
+    # exit 1 otherwise.
+    END         { exit !found }
+
+  ' "$file"
+}
