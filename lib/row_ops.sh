@@ -52,7 +52,7 @@ manipulate_data() {
     read -rp "Choice: " choice || return 0
     case "$choice" in
       1) insert_data ;;
-      2) echo "Select: not implemented yet" ;;
+      2) select_data ;;
       3) update_data ;;
       4) delete_data ;;
       5) return 0 ;;

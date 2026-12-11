@@ -168,3 +168,115 @@ match_rows() {
     mode == "others"  && !matched { print }
   ' "$data_file"
 }
+
+select_data() {
+  # Prompts for columns and an optional filter, fetches matching rows via
+  # match_rows, projects requested columns, and formats the result.
+
+  # Read requested columns into an array
+  local -a requested_cols=()
+  read -ra requested_cols -p "Enter columns to display (or * for all): "
+
+  if ((${#requested_cols[@]} == 0)); then
+    echo "Error: you must enter at least one column or '*'." >&2
+    return 1
+  fi
+
+  # Validate columns and collect their 1-based positions
+  local -a col_indices=()
+  local select_all=0
+  local col idx
+
+  if [[ ${#requested_cols[@]} -eq 1 && ${requested_cols[0]} == "*" ]]; then
+    select_all=1
+  else
+    for col in "${requested_cols[@]}"; do
+      if [[ $col == "*" ]]; then
+        echo "Error: cannot mix '*' with specific column names." >&2
+        return 1
+      fi
+      idx=$(get_column_number "$col") || {
+        echo "Error: no such column '$col' in table '$table_name'." >&2
+        return 1
+      }
+      col_indices+=("$idx")
+    done
+  fi
+
+  # Ask whether to filter and run match_rows
+  local filter
+  read -rp "Do you want to filter data (Y/N): " filter
+
+  local raw_rows
+  if [[ $filter == [Yy] ]]; then
+    local cond_col cond_op cond_val
+    read -rp "Enter filter column: " cond_col
+    read -rp "Enter operator (=, !=, <, <=, >, >=, LIKE): " cond_op
+    read -rp "Enter value: " cond_val
+    raw_rows=$(match_rows "$cond_col" "$cond_op" "$cond_val" rows) || return 1
+  else
+    raw_rows=$(match_rows "*" "" "" rows) || return 1
+  fi
+
+  # 5. Project requested columns and build header
+  local header out_rows
+
+  if ((select_all == 1)); then
+    local IFS=','
+    header="${col_names[*]}"
+    out_rows="$raw_rows"
+  else
+    header=""
+    local i
+    for ((i = 0; i < ${#col_indices[@]}; i++)); do
+      idx=$((col_indices[i] - 1))
+      if ((i > 0)); then
+        header+=","
+      fi
+      header+="${col_names[idx]}"
+    done
+
+    if [[ -z "$raw_rows" ]]; then
+      out_rows=""
+    else
+      local cols_csv
+      cols_csv=$(
+        IFS=','
+        echo "${col_indices[*]}"
+      )
+      out_rows=$(awk -F, -v cols="$cols_csv" '
+        BEGIN {
+          n = split(cols, idx_arr, ",")
+        }
+        $0 != "" {
+          out = ""
+          for (i = 1; i <= n; i++) {
+            c = idx_arr[i] + 0
+            out = (i == 1 ? $c : out "," $c)
+          }
+          print out
+        }
+      ' <<<"$raw_rows")
+    fi
+  fi
+
+  # 6. Format and display
+  format_output "$header" "$out_rows"
+}
+
+format_output() {
+  # Prints a header row and aligned data lines from a delimited stream/string.
+  # Usage: format_output "<header_line>" "<rows_text>"
+  local header="$1"
+  local rows="$2"
+
+  if [[ -z "$rows" ]]; then
+    echo "No matching rows found."
+    return 0
+  fi
+
+  {
+    printf '%s\n' "$header"
+    printf '%s\n' "$rows"
+  } | column -t -s ','
+}
