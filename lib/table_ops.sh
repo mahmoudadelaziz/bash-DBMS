@@ -5,14 +5,20 @@ echo "===============Hello from Table Ops=================="
 echo "====================================================="
 
 list_tables() {
-  local table
-  for table in *.data; do
-    if [[ ! -e $table ]]; then
-      echo "(no tables yet)"
-      return 0
-    fi
-    echo "${table%.data}"
-  done
+  echo
+  echo "Available Tables: "
+  shopt -s nullglob
+  tables=(./*.data)
+
+  if ((${#tables[@]})); then
+    for t in "${tables[@]}"; do
+      name="${t##*/}"      # Strips the path (./)
+      echo "${name%.data}" # Strips the .data extension
+      echo
+    done
+  else
+    echo "No tables available"
+  fi
 }
 
 create_table() {
@@ -137,6 +143,22 @@ create_table() {
     echo "${col_nullable[*]}"
   )" >>"$metadata_file"
   echo "$primary_key,$pk_index" >>"$metadata_file"
+}
+
+manipulate_table() {
+  echo "========== Manipulating Table ${table_name} =========="
+
+  local choice
+  while true; do
+    echo "1) Rename Table  2) Drop Table  3) Back"
+    read -rp "Choice: " choice || return 0
+    case "$choice" in
+      1) rename_table ;;
+      2) drop_table ;;
+      3) return 0 ;;
+      *) echo "Invalid choice." >&2 ;;
+    esac
+  done
 }
 
 rename_table() {
