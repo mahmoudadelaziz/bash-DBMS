@@ -50,7 +50,7 @@ create_table() {
     done
     col_dtypes+=("$col_dt")
 
-    read -p "Is your column nullable (Y/N)?: " is_null
+    read -p "Is your column nullable (true/false)?: " is_null
     table_cols["$col_name"]="$is_null"
     col_nullable+=("$is_null")
 
@@ -60,14 +60,14 @@ create_table() {
   ## PRIMARY KEY
   nn_cols=() ## Storing not null cols to verify
   for col in "${!table_cols[@]}"; do
-    if [ "${table_cols[$col]}" = "N" ]; then
+    if [ "${table_cols[$col]}" = "false" ]; then
       nn_cols+=("$col")
     fi
   done
   while [ ${#nn_cols[@]} -eq 0 ]; do
     read -p "Please enter a nonnullable column to set as your primary key: " col_name
     col_names+=("$col_name")
-    col_nullable+=("N")
+    col_nullable+=("false")
     nn_cols+=("$col_name")
     read -p "Enter column data type (int, string): " col_dt
     col_dtypes+=("$col_dt")
