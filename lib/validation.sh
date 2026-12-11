@@ -53,7 +53,6 @@ validate_row() {
   local row_string="$1"
 
   split_row "$row_string" || return 1
-  declare -p cells
 
   # Verify that column count matches schema
   if ((${#cells[@]} != ${#col_types[@]})); then
