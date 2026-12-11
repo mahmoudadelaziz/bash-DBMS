@@ -9,7 +9,7 @@ METADATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
 DATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.data"
 
 list_tables() {
-  ls ".data$"
+  ls ./*.data
 }
 
 create_table() {
