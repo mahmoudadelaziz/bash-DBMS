@@ -4,21 +4,23 @@ echo "====================================================="
 echo "===============Hello from Table Ops=================="
 echo "====================================================="
 
-###########PATHS###########
-METADATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
-DATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.data"
-
 list_tables() {
-  ls ./*.data
+  local table
+  for table in *.data; do
+    if [[ ! -e $table ]]; then
+      echo "(no tables yet)"
+      return 0
+    fi
+    echo "${table%.data}"
+  done
 }
 
 create_table() {
   ## TABLE CREATION
-  read -p "Enter the table name: " table_name
-  while [ -f "${table_name}.data" ]; do
-    read -p "This table already exists. Please enter a different name: " table_name
+  read -p "Enter the table name: " table_name || return 1
+  while [[ ! $table_name =~ ^[A-Za-z_][A-Za-z0-9_]*$ || -f "${table_name}.data" ]]; do
+    read -p "Invalid or already used. Please enter a different name: " table_name || return 1
   done
-  touch "${table_name}.data" "${table_name}.metadata"
 
   ## COLUMN CREATION (data types and whether column is nullable)
   declare -A table_cols ## col_name: y/n
@@ -27,12 +29,16 @@ create_table() {
   col_nullable=()
 
   proceed="Y"
-  while [ "$proceed" = "Y" -o "$proceed" = "y" ]; do ## Steps for creating a single column (name, dt, nullable)
-    read -p "Enter column name: " col_name
+  while [ "$proceed" = "Y" -o "$proceed" = "y" ]; do
+    ## Steps for creating a single column (name, dt, nullable)
+    read -p "Enter column name: " col_name || return 1
+    while [[ ! $col_name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; do
+      read -p "Use letters, digits and _ only (not starting with a digit): " col_name || return 1
+    done
 
     while true; do
       exists=false
-      if [ -v "table_cols["$col_name"]" ]; then
+      if [ -v "table_cols[$col_name]" ]; then
         exists=true
       fi
 
@@ -41,18 +47,23 @@ create_table() {
         break
       fi
 
-      read -p "This column name already exists. Please enter another one." col_name
+      read -p "This column name already exists. Please enter another one: " col_name || return 1
     done
 
     read -p "Enter column data type (int, string): " col_dt
     while [ "$col_dt" != "int" -a "$col_dt" != "string" ]; do
-      read -p "Please enter a valid data type (int, string): " col_dt
+      read -p "Please enter a valid data type (int, string): " col_dt || return 1
     done
     col_dtypes+=("$col_dt")
 
     read -p "Is your column nullable (Y/N)?: " is_null
-    table_cols["$col_name"]="$is_null"
-    col_nullable+=("$is_null")
+    if [[ $is_null == [Yy] ]]; then
+      col_nullable+=(true)
+      table_cols["$col_name"]=true
+    else
+      col_nullable+=(false)
+      table_cols["$col_name"]=false
+    fi
 
     read -p "Do you want to enter another column? (Y/N): " proceed
   done
@@ -60,14 +71,14 @@ create_table() {
   ## PRIMARY KEY
   nn_cols=() ## Storing not null cols to verify
   for col in "${!table_cols[@]}"; do
-    if [ "${table_cols[$col]}" = "N" ]; then
+    if [ "${table_cols[$col]}" = "false" ]; then
       nn_cols+=("$col")
     fi
   done
   while [ ${#nn_cols[@]} -eq 0 ]; do
     read -p "Please enter a nonnullable column to set as your primary key: " col_name
     col_names+=("$col_name")
-    col_nullable+=("N")
+    col_nullable+=(false)
     nn_cols+=("$col_name")
     read -p "Enter column data type (int, string): " col_dt
     col_dtypes+=("$col_dt")
@@ -75,7 +86,7 @@ create_table() {
   done
   echo "Candidate Keys: "
   echo "${nn_cols[*]}"
-  read -p "Which of the above columns would you like to set as your PK?: " primary_key
+  read -p "Which of the above columns would you like to set as your PK?: " primary_key || return 1
   matched=false
   while true; do
     for col in "${nn_cols[@]}"; do
@@ -86,7 +97,7 @@ create_table() {
     done
     if [ "$matched" = false ]; then
       echo "${nn_cols[@]}"
-      read -p "The column name you entered is nullable or doesn't exist. Please enter one of the columns above: " primary_key
+      read -p "The column name you entered is nullable or doesn't exist. Please enter one of the columns above: " primary_key || return 1
     else
       break
     fi
@@ -100,42 +111,58 @@ create_table() {
     fi
   done
 
+  local data_file="${table_name}.data"         # the table's rows file
+  local metadata_file="${table_name}.metadata" # the table's schema file
   echo "$(
     IFS=,
     echo "${col_names[*]}"
-  )" >>$METADATA_FILE
+  )" >>"$data_file"
 
   echo "$(
     IFS=,
     echo "${col_names[*]}"
-  )" >>$DATA_FILE
+  )" >>"$metadata_file"
   echo "$(
     IFS=,
     echo "${col_dtypes[*]}"
-  )" >>$METADATA_FILE
+  )" >>"$metadata_file"
   echo "$(
     IFS=,
     echo "${col_nullable[*]}"
-  )" >>$METADATA_FILE
-  echo "$primary_key,$pk_index" >>$METADATA_FILE
+  )" >>"$metadata_file"
+  echo "$primary_key,$pk_index" >>"$metadata_file"
 }
 
 rename_table() {
-  select_table
-  read -p "Which table would you like to rename? " table_name
-  read -p "Please enter the new name: " new_name
-  mv "$table_name" "${new_name}-db"
+  choose_table
+  local new_name
+  read -p "Please enter the new name: " new_name || return 0
+  if [[ ! $new_name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    echo "Bad table name: '$new_name'" >&2
+    return 1
+  fi
+  if [[ -e "$new_name.data" ]]; then
+    echo "A table named '$new_name' already exists." >&2
+    return 1
+  fi
+  mv "$table_name.data" "$new_name.data" &&
+    mv "$table_name.metadata" "$new_name.metadata"
 }
 
 drop_table() {
-  select_table
-  read -p "Which table would you like to delete?" table_name
-  rm "${table_name}.data" "${table_name}.metadata"
-  # BACKLOG: Add logic to make this safer
+  choose_table
+  local answer
+  read -p "Permanently delete table '$table_name'? (y/N) " answer || return 0
+  if [[ $answer != [Yy] ]]; then
+    echo "Cancelled."
+    return 0
+  fi
+  rm "$table_name.data" "$table_name.metadata"
+  echo "Dropped table '$table_name'."
 }
 
 add_column() {
-  select_table
+  choose_table
   get_and_print_cols
   read -p "Enter the name of the column you want to add: " col_name
   col_alr_exists
@@ -148,25 +175,24 @@ add_column() {
   read -p "Is your column nullable (Y/N)?: " is_null
   table_cols["$col_name"]="$is_null"
 
-  #APPEND TO FILE (row by row): $METADATA_FILE
+  #APPEND TO FILE (row by row): $metadata_file
 }
 
 delete_column() {
-  select_table
+  choose_table
   get_and_print_cols
   read -p "Enter the name of the column you want to delete: " col_name
   #col_doesnt_exist()
-  read -p "Are you sure you want to delete this column? This action can't be undone (Y/N): " confirmation
-  if [ confirmation = "Y" ]; then
-    echo
+  read -p "Are you sure you want to delete this column? This can't be undone (y/N): " confirmation
+  if [[ $confirmation == [Yy] ]]; then
     #delete column from metadata (name, dt, null)
     #delete column from data file
+    echo "Column $col_name was successfully deleted."
   fi
-  echo "Column $col_name was successfully deleted."
 }
 
 rename_column() {
-  select_table
+  choose_table
   get_and_print_cols
   read -p "Enter the column you want to rename: " col_name
   #col_doesnt_exist()
@@ -179,7 +205,7 @@ rename_column() {
 
 ###########UTILS
 
-select_table() {
+choose_table() {
   for table in *.data; do
     name=${table%.data}
     echo "$name"
@@ -190,7 +216,7 @@ select_table() {
       name=${table%.data}
       echo "$name"
     done
-    read -p "This table doesn't exist. Please enter one of the tables above: " table_name
+    read -p "This table doesn't exist. Please enter one of the tables above: " table_name || return 1
   done
 }
 
@@ -199,7 +225,8 @@ print_cols() {
 }
 
 get_and_print_cols() {
-  IFS=',' read -r -a fields < <(head -n 1 $METADATA_FILE)
+  local metadata_file="${table_name}.metadata"
+  IFS=',' read -r -a fields < <(head -n 1 "$metadata_file")
   print_cols
 }
 
@@ -237,5 +264,3 @@ col_doesnt_exist() {
   done
 
 }
-
-# NOTE: mind the data_type specification
