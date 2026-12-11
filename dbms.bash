@@ -60,7 +60,7 @@ select item in "${menu_choices[@]}"; do
         else
           rm -r -- "$db_to_delete"
           echo "Success! Deleted the database $db_to_delete."
-          echo "Returning to Main Menu."
+          echo "ENTER to return to Main Menu"
         fi
       fi
       ;;
