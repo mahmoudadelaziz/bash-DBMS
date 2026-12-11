@@ -50,13 +50,13 @@ create_table() {
       read -p "This column name already exists. Please enter another one: " col_name || return 1
     done
 
-    read -p "Enter column data type (int, string): " col_dt
+    read -p "Enter column data type (int, string): " col_dt || return 1
     while [ "$col_dt" != "int" -a "$col_dt" != "string" ]; do
       read -p "Please enter a valid data type (int, string): " col_dt || return 1
     done
     col_dtypes+=("$col_dt")
 
-    read -p "Is your column nullable (Y/N)?: " is_null
+    read -p "Is your column nullable (Y/N)?: " is_null || return 1
     if [[ $is_null == [Yy] ]]; then
       col_nullable+=(true)
       table_cols["$col_name"]=true
@@ -65,7 +65,7 @@ create_table() {
       table_cols["$col_name"]=false
     fi
 
-    read -p "Do you want to enter another column? (Y/N): " proceed
+    read -p "Do you want to enter another column? (Y/N): " proceed || return 1
   done
 
   ## PRIMARY KEY
@@ -76,12 +76,18 @@ create_table() {
     fi
   done
   while [ ${#nn_cols[@]} -eq 0 ]; do
-    read -p "Please enter a nonnullable column to set as your primary key: " col_name
+    read -p "Please enter a nonnullable column to set as your primary key: " col_name || return 1
+    while [[ ! $col_name =~ ^[A-Za-z_][A-Za-z0-9_]*$ || -v "table_cols[$col_name]" ]]; do
+      read -p "Invalid or already used name. Please enter another one: " col_name || return 1
+    done
+    read -p "Enter column data type (int, string): " col_dt || return 1
+    while [ "$col_dt" != "int" -a "$col_dt" != "string" ]; do
+      read -p "Please enter a valid data type (int, string): " col_dt || return 1
+    done
     col_names+=("$col_name")
     col_nullable+=(false)
-    nn_cols+=("$col_name")
-    read -p "Enter column data type (int, string): " col_dt
     col_dtypes+=("$col_dt")
+    nn_cols+=("$col_name")
     primary_key="$col_name"
   done
   echo "Candidate Keys: "
