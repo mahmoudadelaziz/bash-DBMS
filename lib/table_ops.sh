@@ -5,11 +5,22 @@ echo "===============Hello from Table Ops=================="
 echo "====================================================="
 
 ###########PATHS###########
-METADATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
-DATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.data"
 
 list_tables() {
-  ls ./*.data
+  echo
+  echo "Available Tables: "
+  shopt -s nullglob
+  tables=(./*.data)
+
+  if ((${#tables[@]})); then
+    for t in "${tables[@]}"; do
+      name="${t##*/}"      # Strips the path (./)
+      echo "${name%.data}" # Strips the .data extension
+      echo
+    done
+  else
+    echo "No tables available"
+  fi
 }
 
 create_table() {
@@ -19,6 +30,9 @@ create_table() {
     read -p "This table already exists. Please enter a different name: " table_name
   done
   touch "${table_name}.data" "${table_name}.metadata"
+
+  METADATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.metadata"
+  DATA_FILE="$MAIN_DIRECTORY/$db_name/${table_name}.data"
 
   ## COLUMN CREATION (data types and whether column is nullable)
   declare -A table_cols ## col_name: y/n
@@ -41,7 +55,7 @@ create_table() {
         break
       fi
 
-      read -p "This column name already exists. Please enter another one." col_name
+      read -p "This column name already exists. Please enter another one: " col_name
     done
 
     read -p "Enter column data type (int, string): " col_dt
@@ -120,22 +134,40 @@ create_table() {
   echo "$primary_key,$pk_index" >>$METADATA_FILE
 }
 
+manipulate_table() {
+  echo "========== Manipulating Table ${table_name} =========="
+
+  local choice
+  while true; do
+    echo "1) Rename Table  2) Drop Table  3) Back"
+    read -rp "Choice: " choice || return 0
+    case "$choice" in
+      1) rename_table ;;
+      2) drop_table ;;
+      3) return 0 ;;
+      *) echo "Invalid choice." >&2 ;;
+    esac
+  done
+}
+
 rename_table() {
-  select_table
-  read -p "Which table would you like to rename? " table_name
+  verify_table
   read -p "Please enter the new name: " new_name
-  mv "$table_name" "${new_name}-db"
+  mv "${table_name}.data" "${new_name}.data"
+  mv "${table_name}.metadata" "${new_name}.metadata"
+  echo "Table \"$table_name\" renamed to \"$new_name\""
 }
 
 drop_table() {
-  select_table
-  read -p "Which table would you like to delete?" table_name
+  verify_table
   rm "${table_name}.data" "${table_name}.metadata"
+  echo "$table_name succesfully deleted."
+  list_tables
   # BACKLOG: Add logic to make this safer
 }
 
 add_column() {
-  select_table
+  verify_table
   get_and_print_cols
   read -p "Enter the name of the column you want to add: " col_name
   col_alr_exists
@@ -152,7 +184,7 @@ add_column() {
 }
 
 delete_column() {
-  select_table
+  verify_table
   get_and_print_cols
   read -p "Enter the name of the column you want to delete: " col_name
   #col_doesnt_exist()
@@ -166,7 +198,7 @@ delete_column() {
 }
 
 rename_column() {
-  select_table
+  verify_table
   get_and_print_cols
   read -p "Enter the column you want to rename: " col_name
   #col_doesnt_exist()
@@ -179,7 +211,8 @@ rename_column() {
 
 ###########UTILS
 
-select_table() {
+verify_table() {
+  list_tables
   for table in *.data; do
     name=${table%.data}
     echo "$name"

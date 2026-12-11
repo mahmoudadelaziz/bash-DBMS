@@ -28,19 +28,24 @@ select item in "${operation_choices[@]}"; do
   case $item in
     "${operation_choices[0]}")
       create_table
+      echo "Going back to Main Menu..."
+      echo
       ;;
     "${operation_choices[1]}")
-      # Perform DML operations (TO-DO)
-      manipualate_table
+      manipulate_table
+      echo "Going back to Main Menu..."
+      echo
       ;;
     "${operation_choices[2]}")
-      # Perform DML operations
       manipulate_data
+      echo "Going back to Main Menu..."
+      echo
       ;;
     "${operation_choices[3]}")
       # List table names
       echo "${db_name} has the following tables:"
       list_tables
+      echo "Going back to Main Menu..."
       echo
       ;;
     "${operation_choices[4]}")

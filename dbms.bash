@@ -16,14 +16,14 @@ MAIN_DIRECTORY=$(pwd)
 menu_choices=("List Databases"
   "Create a Database"
   "Connect to a Database"
-  "Drop a Database", "Exit")
+  "Drop a Database" "Exit")
 
 select item in "${menu_choices[@]}"; do
   case $item in
     "${menu_choices[0]}")
       # The logic for listing existing databases
       echo "Listing your databases:"
-      ls -d ./*-db | tr " " "\n" | tr "./" "> "
+      compgen -G "./*-db" >/dev/null && ls -d ./*-db | sed 's|^\./|> |' || echo "No databases available. Create one by choosing (2)."
       ;;
     "${menu_choices[1]}")
       # The logic for creating a database
